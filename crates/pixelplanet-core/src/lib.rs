@@ -346,6 +346,10 @@ impl PixelPlanet {
         self.config.time = time;
     }
 
+    pub fn cloud_cover(&self) -> f32 {
+        self.cloud_cover
+    }
+
     pub fn toggle_layer(&mut self, index: usize) {
         if let Some(layer) = self.layers.get_mut(index) {
             layer.visible = !layer.visible;
