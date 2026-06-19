@@ -52,3 +52,10 @@ See the code in `crates/pixelplanet-core/src/lib.rs` for the shader ports.
 
 MIT (same as original).
 
+
+## Release
+
+This is released as v1.0.0 on GitHub: https://github.com/Hadlock/pixelplanet/releases/tag/v1.0.0
+
+See the [original work by Deep-Fold](https://github.com/Deep-Fold/PixelPlanets) for the GDScript source and inspiration.
+
