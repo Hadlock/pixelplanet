@@ -1,1 +1,0 @@
-/home/pi/github/pixelplanet/target/debug/examples/no_ui: /home/pi/github/pixelplanet/crates/pixelplanet-core/src/lib.rs /home/pi/github/pixelplanet/crates/pixelplanet-macroquad/examples/no_ui.rs /home/pi/github/pixelplanet/crates/pixelplanet-macroquad/src/lib.rs
