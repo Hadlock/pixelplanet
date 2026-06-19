@@ -243,7 +243,12 @@ impl PixelPlanet {
         // set initial rotation from tscn material defaults for canonical "fresh" look
         match planet_type {
             PlanetType::TerranWet | PlanetType::Islands => config.rotation = 0.2,
+            PlanetType::BlackHole => config.rotation = 0.0,
             _ => {}
+        }
+        // light for black disk from tscn
+        if planet_type == PlanetType::BlackHole {
+            config.light = [0.607, 0.444];
         }
         let palette = default_palette(planet_type);
         let mut this = Self {
@@ -481,7 +486,8 @@ fn default_palette(planet_type: PlanetType) -> Palette {
             "#AD2F45",
         ],
         PlanetType::BlackHole => &[
-            "#020207", "#24113A", "#5A2B6F", "#C96058", "#FFD27B", "#FFFFFF",
+            "#272736", "#FFFFFF", "#ED7B39",
+            "#FFFFFF", "#F5F540", "#B8B84A", "#ED7B39", "#BD4035",
         ],
         PlanetType::Galaxy => &[
             "#030312", "#111B35", "#253E69", "#8D4B8F", "#E07472", "#FFDDA1", "#FFFFFF",
@@ -1540,7 +1546,7 @@ fn black_hole(ctx: &RenderCtx<'_>, uv: [f32; 2], planet: &PixelPlanet) -> Rgba {
     // Full port for BlackHole + BlackHoleRing
     // First try disk/ring if visible (drawn on top)
     if layer_visible(planet, 1) {
-        let ring_col = black_hole_disk(ctx, uv, planet);
+        let ring_col = black_hole_disk(ctx, uv, planet, 0.251);
         if ring_col.a > 0 {
             return ring_col;
         }
@@ -1569,57 +1575,40 @@ fn black_hole_center(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlane
     Rgba::new(col.r, col.g, col.b, (a * col.a as f32) as u8)
 }
 
-fn black_hole_disk(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet) -> Rgba {
-    let pixels = ctx.pixels;  // 300 effective for disk
+fn black_hole_disk(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet, time_coeff: f32) -> Rgba {
+    // Use simple geometric ring shape (tuned from original approx that worked) + fbm noise + poster color from full shader for better look
+    let p = centered(uv_real);
+    let dist = len(p);
+    let disk_y = p[1] * 4.0;
+    let disk = (len([p[0], disk_y]) - 0.36).abs();
+    if !(disk < 0.1 && dist > 0.2) {
+        return Rgba::TRANSPARENT;
+    }
+    let pixels = ctx.pixels;
     let mut uv = pixelize(uv_real, pixels);
     let dith = dither_shader(uv, uv_real, pixels);
-    uv = rotate(uv, ctx.rotation);
+    uv = rotate(uv, ctx.rotation + 0.7);
     let uv2 = uv;
-    uv[0] -= 0.5;
-    uv[0] *= 1.3;
-    uv[0] += 0.5;
-    let wob = (ctx.time * 0.2 * 2.0).sin() * 0.01;  // ts=0.2 from tscn
+    let wob = (ctx.time * time_coeff * 2.0).sin() * 0.01;
     uv = rotate(uv, wob);
-    let mut l_origin = [0.5f32, 0.5];
-    let mut d_width = 0.065;
-    let pers = 14.0;
-    if uv[1] < 0.5 {
-        let dd = distance([0.5, 0.5], uv);
-        uv[1] += smoothstep(dd, 0.5, 0.2);
-        d_width += smoothstep(dd, 0.5, 0.3);
-        l_origin[1] -= smoothstep(dd, 0.5, 0.2);
-    } else if uv[1] > 0.53 {
-        let dd = distance([0.5, 0.5], uv);
-        uv[1] -= smoothstep(dd, 0.4, 0.17);
-        d_width += smoothstep(dd, 0.5, 0.2);
-        l_origin[1] += smoothstep(dd, 0.5, 0.2);
-    }
-    let mut light_d = distance(
-        [uv2[0] * pers, uv2[1] * pers],
-        [l_origin[0] * pers, l_origin[1] * pers],
-    ) * 0.3;
+    let mut light_d = distance(uv2, ctx.light);
     let mut uv_center = [uv[0] - 0.0, uv[1] - 0.5];
-    uv_center[0] *= pers;
-    uv_center[1] *= pers;
-    let center_d = distance(uv_center, [0.5, 0.0]);
-    let mut disk = smoothstep(0.1 - d_width * 2.0, 0.5 - d_width, center_d)
-        * smoothstep(center_d - d_width, center_d, 0.4);
-    uv_center = rotate([uv_center[0], uv_center[1] + 0.5], ctx.time * 0.2 * 3.0);
+    uv_center = rotate(uv_center, ctx.time * time_coeff * 3.0);
     let size = 6.598;
     let oct = 3;
-    disk *= shader_fbm(uv_center, shader_seed(ctx), size, oct, [2.0, 1.0]).powf(0.5);
+    let mut diskv = 1.0 - (disk / 0.1);
+    diskv *= shader_fbm(uv_center, shader_seed(ctx), size, oct, [2.0, 1.0]).powf(0.5);
     if dith || !ctx.dither {
-        disk *= 1.2;
+        diskv *= 1.2;
     }
-    let n_p = 5.0 - 1.0;
-    let posterized = ((disk + light_d) * n_p).floor().min(n_p);
+    light_d = light_d * 0.5 + 0.5;
+    let n_p = 4.0;
+    let posterized = ((diskv + light_d) * n_p).floor().min(n_p);
     let cols = planet.palette.colors();
-    let col = if posterized <= 1.0 {
-        cols.get( (posterized * n_p) as usize % cols.len() ).copied().unwrap_or(Rgba::WHITE)
-    } else {
-        cols.get( 3 + ((posterized-1.0) * n_p) as usize % 3 ).copied().unwrap_or(Rgba::WHITE)  // approx dark after
-    };
-    let disk_a = step(0.15, disk);
+    let base = 3usize;
+    let idx = (posterized as usize).min(4);
+    let col = cols.get(base + idx).copied().unwrap_or(Rgba::WHITE);
+    let disk_a = step(0.05, diskv);
     Rgba::new(col.r, col.g, col.b, (disk_a * col.a as f32) as u8)
 }
 
@@ -1676,9 +1665,9 @@ fn star(ctx: &RenderCtx<'_>, uv: [f32; 2], planet: &PixelPlanet) -> Rgba {
         // star over blobs? blend or replace depending alpha
         if s.a > 0 { col = s; }  // or blend if needed, but star body opaque usually
     }
-    // Flares layer 2 over, time ~0.06 or from k
+    // Flares layer 2 over, time ~1.5 from k*round(size)*2 for size=50
     if layer_visible(planet, 2) {
-        let f = star_flares(ctx, uv, planet, 0.06);
+        let f = star_flares(ctx, uv, planet, 1.5);
         col = f.blend_over(col);
     }
     if col.a == 0 && len(centered(uv)) > 0.5 { return Rgba::TRANSPARENT; }
@@ -1694,7 +1683,7 @@ fn gas_giant_layers(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet
     }
     let pixels = ctx.pixels;
     let mut uv = pixelize(uv_real, pixels);
-    let light_d = distance(uv, ctx.light);
+    let _light_d = distance(uv, ctx.light);
     let dith = dither_shader(uv, uv_real, pixels);
     let a = step(len([uv[0] - 0.5, uv[1] - 0.5]), 0.49999);
     if a == 0.0 {
@@ -1754,7 +1743,7 @@ fn gas_giant_ring(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet, 
     }
     let pixels = ctx.pixels;
     let mut uv = pixelize(uv_real, pixels);
-    let light_d = distance(uv, ctx.light);
+    let _light_d = distance(uv, ctx.light);
     let dith = dither_shader(uv, uv_real, pixels);
     let ring_rot = ctx.rotation + 0.7;
     uv = rotate(uv, ring_rot);
