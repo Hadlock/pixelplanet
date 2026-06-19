@@ -244,12 +244,10 @@ impl PlanetRenderer {
                 UniformDesc::new("rotation", UniformType::Float1),
                 UniformDesc::new("light_origin", UniformType::Float2),
                 UniformDesc::new("time_speed", UniformType::Float1),
-                UniformDesc::new("dither_size", UniformType::Float1),
-                UniformDesc::new("should_dither", UniformType::Int1),
                 UniformDesc::new("light_border_1", UniformType::Float1),
                 UniformDesc::new("light_border_2", UniformType::Float1),
                 UniformDesc::new("river_cutoff", UniformType::Float1),
-                UniformDesc::array(UniformDesc::new("colors", UniformType::Float4), 8),
+                UniformDesc::array(UniformDesc::new("colors", UniformType::Float4), 3),
                 UniformDesc::new("size", UniformType::Float1),
                 UniformDesc::new("OCTAVES", UniformType::Int1),
                 UniformDesc::new("seed", UniformType::Float1),
@@ -868,19 +866,16 @@ impl PlanetRenderer {
                     mat.set_uniform("pixels", p);
                     mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
-                    mat.set_uniform("time_speed", 0.2f32);
-                    mat.set_uniform("dither_size", 3.5f32);
-                    mat.set_uniform("should_dither", dith);
-                    mat.set_uniform("light_border_1", 0.4f32);
-                    mat.set_uniform("light_border_2", 0.5f32);
-                    mat.set_uniform("river_cutoff", 0.15f32);
-                    let cs: [Vec4; 8] = [
-                        to_vec4(&cols[0]),to_vec4(&cols[1]),to_vec4(&cols[2]),to_vec4(&cols[3]),
-                        to_vec4(&cols[4]),to_vec4(&cols[5]),to_vec4(&cols[6]),to_vec4(&cols[7]),
+                    mat.set_uniform("time_speed", 0.4f32); // matches CPU port effective time coeff *0.4 inside lava_rivers_shader
+                    mat.set_uniform("light_border_1", 0.019f32);
+                    mat.set_uniform("light_border_2", 0.036f32);
+                    mat.set_uniform("river_cutoff", 0.579f32);
+                    let cs: [Vec4; 3] = [
+                        to_vec4(&cols[5]), to_vec4(&cols[6]), to_vec4(&cols[7]),
                     ];
                     mat.set_uniform_array("colors", &cs);
-                    mat.set_uniform("size", 5.0f32);
-                    mat.set_uniform("OCTAVES", 5i32);
+                    mat.set_uniform("size", 10.0f32);
+                    mat.set_uniform("OCTAVES", 4i32);
                     mat.set_uniform("seed", ((cfg.seed % 1000) as f32) / 100.0);
                     mat.set_uniform("time", t);
                     draw_rectangle(r.x, r.y, r.w, r.h, WHITE);
