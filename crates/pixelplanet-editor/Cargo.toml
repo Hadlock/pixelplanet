@@ -1,0 +1,11 @@
+[package]
+name = "pixelplanet-editor"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+macroquad.workspace = true
+pixelplanet-core.workspace = true
+pixelplanet-macroquad.workspace = true

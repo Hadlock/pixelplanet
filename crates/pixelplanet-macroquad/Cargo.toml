@@ -1,0 +1,16 @@
+[package]
+name = "pixelplanet-macroquad"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+gif = ["dep:gif"]
+
+[dependencies]
+anyhow.workspace = true
+gif = { workspace = true, optional = true }
+image.workspace = true
+macroquad.workspace = true
+pixelplanet-core.workspace = true

@@ -1,0 +1,36 @@
+[package]
+name = "pixelplanet"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[workspace]
+members = [
+    ".",
+    "crates/pixelplanet-core",
+    "crates/pixelplanet-macroquad",
+    "crates/pixelplanet-editor",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/Deep-Fold/PixelPlanets"
+
+[workspace.dependencies]
+anyhow = "1"
+gif = "0.13"
+image = { version = "0.24", default-features = false, features = ["png"] }
+macroquad = "0.4.15"
+pixelplanet-core = { path = "crates/pixelplanet-core" }
+pixelplanet-macroquad = { path = "crates/pixelplanet-macroquad" }
+rand = "0.8"
+rand_chacha = "0.3"
+serde = { version = "1", features = ["derive"] }
+
+[dependencies]
+macroquad.workspace = true
+pixelplanet-core.workspace = true
+pixelplanet-editor = { path = "crates/pixelplanet-editor" }
+pixelplanet-macroquad.workspace = true
