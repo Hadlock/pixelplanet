@@ -1584,10 +1584,10 @@ fn black_hole_disk(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet,
     if !(disk < 0.1 && dist > 0.2) {
         return Rgba::TRANSPARENT;
     }
-    let pixels = ctx.pixels;
+    let pixels = 300.0;  // tscn for disk
     let mut uv = pixelize(uv_real, pixels);
-    let dith = dither_shader(uv, uv_real, pixels);
-    uv = rotate(uv, ctx.rotation + 0.7);
+    let dith = dither_shader(uv_real, uv, pixels);  // match dither(UV, pixel)
+    uv = rotate(uv, ctx.rotation + 0.766);
     let uv2 = uv;
     let wob = (ctx.time * time_coeff * 2.0).sin() * 0.01;
     uv = rotate(uv, wob);
@@ -1618,8 +1618,9 @@ fn galaxy(ctx: &RenderCtx<'_>, uv: [f32; 2], planet: &PixelPlanet) -> Rgba {
     }
     // Full port of Galaxy.gdshader using tscn params size=7, oct=1, tilt=3, n_layers=4, layer_h=0.4, zoom=1.375, swirl=-9, n=6, dither_size=2, ts=1.0
     let pixels = ctx.pixels;
-    let uv = pixelize(uv, pixels);
-    let dith = dither_shader(uv, uv, pixels);
+    let orig_uv = uv;
+    let uv = pixelize(orig_uv, pixels);
+    let dith = dither_shader(orig_uv, uv, pixels);  // match dither(UV, pixel) mod(UV.x + pixel.y)
     let mut uvv = [uv[0] * 1.375, uv[1] * 1.375];
     uvv[0] -= (1.375 - 1.0) / 2.0;
     uvv[1] -= (1.375 - 1.0) / 2.0;
@@ -1863,7 +1864,7 @@ fn star_body(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet, time_
     let mut pixelized = pixelize(uv_real, pixels);
     let a = step(distance(pixelized, [0.5, 0.5]), 0.49999);
     if a == 0.0 { return Rgba::TRANSPARENT; }
-    let dith = dither_shader(pixelized, uv_real, pixels);
+    let dith = dither_shader(uv_real, pixelized, pixels);  // match dither(UV, pixelized) for mod(UV.x + pixel.y)
     pixelized = rotate(pixelized, ctx.rotation);
     pixelized = spherify(pixelized);
     let ts = time_coeff;  // already eff
@@ -1907,7 +1908,7 @@ fn star_flares(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet, tim
     if !layer_visible(planet, 2) { return Rgba::TRANSPARENT; }
     let pixels = ctx.pixels;  // 200
     let pixelized = pixelize(uv_real, pixels);
-    let dith = dither_shader(pixelized, uv_real, pixels);
+    let dith = dither_shader(uv_real, pixelized, pixels);  // match dither(UV, pixelized) for mod(UV.x + pixel.y)
     let uv = rotate(pixelized, ctx.rotation);
     let angle = (uv[0] - 0.5).atan2(uv[1] - 0.5);
     let dd = distance(pixelized, [0.5, 0.5]);
