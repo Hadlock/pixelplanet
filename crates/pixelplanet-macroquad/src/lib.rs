@@ -456,20 +456,28 @@ impl PlanetRenderer {
     }
 
     pub fn draw_preview(&mut self, planet: &PixelPlanet, rect: Rect) {
+        self.draw_preview_ex(planet, rect, 0.0);
+    }
+
+    /// Like draw_preview but with extra object rotation (in radians) added to the shader
+    /// "rotation" uniform for layers that support it. This allows spinning the planet
+    /// features on screen (equivalent to the old draw_texture_ex rotation for round planets)
+    /// without baking it into the planet's internal config.rotation.
+    pub fn draw_preview_ex(&mut self, planet: &PixelPlanet, rect: Rect, extra_rotation: f32) {
         // GPU path: fast real-time, pixelates inside shader to match CPU render()
         let sz = rect.w.min(rect.h);
         let x = rect.x + (rect.w - sz) * 0.5;
         let y = rect.y + (rect.h - sz) * 0.5;
         let draw_r = Rect::new(x, y, sz, sz);
-        self.draw_planet_layers(planet, draw_r);
+        self.draw_planet_layers(planet, draw_r, extra_rotation);
     }
 
     /// Draw the planet using GPU shaders (stacked layers with alpha, back to front).
     /// Matches the layer order and tscn params from the CPU ports in core.
-    fn draw_planet_layers(&mut self, planet: &PixelPlanet, r: Rect) {
+    fn draw_planet_layers(&mut self, planet: &PixelPlanet, r: Rect, extra_rotation: f32) {
         let cfg = planet.config();
         let p = cfg.pixels as f32;
-        let rot = cfg.rotation;
+        let base_rot = cfg.rotation;
         let light = cfg.light;
         let t = cfg.time;
         let dith = if cfg.dither { 1i32 } else { 0i32 };
@@ -486,7 +494,7 @@ impl PlanetRenderer {
                     let mat = self.get_land_rivers_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.2f32);
                     mat.set_uniform("dither_size", 3.951f32);
@@ -509,7 +517,7 @@ impl PlanetRenderer {
                     let mat = self.get_clouds_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("cloud_cover", cc);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.14f32);
@@ -532,7 +540,7 @@ impl PlanetRenderer {
                     let mat = self.get_planet_landmass_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.2f32);
                     mat.set_uniform("dither_size", 3.0f32);
@@ -555,7 +563,7 @@ impl PlanetRenderer {
                     let mat = self.get_planet_under_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.2f32);
                     mat.set_uniform("light_border_1", 0.4f32);
@@ -574,7 +582,7 @@ impl PlanetRenderer {
                     let mat = self.get_planet_landmass_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.16f32);
                     mat.set_uniform("dither_size", 3.0f32);
@@ -595,7 +603,7 @@ impl PlanetRenderer {
                     let mat = self.get_clouds_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("cloud_cover", cc);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.16f32);
@@ -618,7 +626,7 @@ impl PlanetRenderer {
                     let mat = self.get_no_atmosphere_ground_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.32f32);
                     mat.set_uniform("dither_size", 5.0f32);
@@ -638,7 +646,7 @@ impl PlanetRenderer {
                     let mat = self.get_craters_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.2f32);
                     mat.set_uniform("dither_size", 5.0f32);
@@ -658,7 +666,7 @@ impl PlanetRenderer {
                     let mat = self.get_gas_planet_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("cloud_cover", cc);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.09f32);
@@ -678,7 +686,7 @@ impl PlanetRenderer {
                     let mat = self.get_clouds_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("cloud_cover", cc);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.09f32);
@@ -701,7 +709,7 @@ impl PlanetRenderer {
                     let mat = self.get_gas_layers_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("cloud_cover", cc);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.08f32);
@@ -727,7 +735,7 @@ impl PlanetRenderer {
                     let mat = self.get_ring_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot + 0.251);
+                    mat.set_uniform("rotation", base_rot + extra_rotation + 0.251);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.251f32);
                     mat.set_uniform("light_border_1", 0.0f32);
@@ -755,7 +763,7 @@ impl PlanetRenderer {
                     let mat = self.get_planet_landmass_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", ice_light);
                     mat.set_uniform("time_speed", 0.08f32);
                     mat.set_uniform("dither_size", 3.0f32);
@@ -776,7 +784,7 @@ impl PlanetRenderer {
                     let mat = self.get_planet_landmass_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", ice_light);
                     mat.set_uniform("time_speed", 0.08f32);
                     mat.set_uniform("dither_size", 3.0f32);
@@ -797,7 +805,7 @@ impl PlanetRenderer {
                     let mat = self.get_clouds_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("cloud_cover", cc);
                     mat.set_uniform("light_origin", ice_light);
                     mat.set_uniform("time_speed", 0.08f32);
@@ -820,7 +828,7 @@ impl PlanetRenderer {
                     let mat = self.get_no_atmosphere_ground_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.4f32);
                     mat.set_uniform("dither_size", 3.5f32);
@@ -840,7 +848,7 @@ impl PlanetRenderer {
                     let mat = self.get_craters_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.16f32);
                     mat.set_uniform("dither_size", 3.5f32);
@@ -858,7 +866,7 @@ impl PlanetRenderer {
                     let mat = self.get_lava_rivers_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.2f32);
                     mat.set_uniform("dither_size", 3.5f32);
@@ -884,7 +892,7 @@ impl PlanetRenderer {
                     let mat = self.get_asteroid_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.2f32);
                     mat.set_uniform("dither_size", 3.0f32);
@@ -915,7 +923,7 @@ impl PlanetRenderer {
                     let mat = self.get_black_hole_ring_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", 300.0f32);
-                    mat.set_uniform("rotation", 0.766f32);
+                    mat.set_uniform("rotation", 0.766f32 + extra_rotation);
                     mat.set_uniform("light_origin", vec2(0.607, 0.444));
                     mat.set_uniform("time_speed", 0.2f32);
                     mat.set_uniform("disk_width", 0.065f32);
@@ -939,7 +947,7 @@ impl PlanetRenderer {
                     let mat = self.get_galaxy_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("time_speed", 1.0f32);
                     mat.set_uniform("dither_size", 2.0f32);
                     mat.set_uniform("should_dither", dith);
@@ -968,7 +976,7 @@ impl PlanetRenderer {
                     let mat = self.get_star_blobs_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("time_speed", 0.1f32);
                     let cs: [Vec4; 1] = [to_vec4(&cols[0])];
                     mat.set_uniform_array("colors", &cs);
@@ -985,7 +993,7 @@ impl PlanetRenderer {
                     let mat = self.get_star_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p * 0.5);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("time_speed", 0.04f32);
                     let cs: [Vec4; 4] = [to_vec4(&cols[0]),to_vec4(&cols[1]),to_vec4(&cols[2]),to_vec4(&cols[3])];
                     mat.set_uniform_array("colors", &cs);
@@ -1003,7 +1011,7 @@ impl PlanetRenderer {
                     let mat = self.get_star_flares_mat();
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
-                    mat.set_uniform("rotation", rot);
+                    mat.set_uniform("rotation", base_rot + extra_rotation);
                     mat.set_uniform("time_speed", 0.06f32);
                     let cs: [Vec4; 2] = [to_vec4(&cols[0]),to_vec4(&cols[1])];
                     mat.set_uniform_array("colors", &cs);
