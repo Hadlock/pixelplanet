@@ -1743,7 +1743,7 @@ fn gas_giant_ring(ctx: &RenderCtx<'_>, uv_real: [f32; 2], planet: &PixelPlanet, 
     }
     let pixels = ctx.pixels;
     let mut uv = pixelize(uv_real, pixels);
-    let light_d = distance(uv, ctx.light);
+    let _light_d = distance(uv, ctx.light);
     let dith = dither_shader(uv, uv_real, pixels);
     let ring_rot = ctx.rotation + 0.7;
     uv = rotate(uv, ring_rot);
