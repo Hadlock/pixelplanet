@@ -182,6 +182,7 @@ impl PlanetRenderer {
                 UniformDesc::new("light_origin", UniformType::Float2),
                 UniformDesc::new("time_speed", UniformType::Float1),
                 UniformDesc::new("stretch", UniformType::Float1),
+                UniformDesc::new("cloud_curve", UniformType::Float1),
                 UniformDesc::new("light_border_1", UniformType::Float1),
                 UniformDesc::new("light_border_2", UniformType::Float1),
                 UniformDesc::array(UniformDesc::new("colors", UniformType::Float4), 4),
@@ -665,16 +666,17 @@ impl PlanetRenderer {
                     gl_use_material(mat);
                     mat.set_uniform("pixels", p);
                     mat.set_uniform("rotation", base_rot + extra_rotation);
-                    mat.set_uniform("cloud_cover", cc);
+                    mat.set_uniform("cloud_cover", 0.0f32);  // first cloud layer in GasPlanet tscn/CPU is fixed cover 0
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.09f32);
                     mat.set_uniform("stretch", 1.0f32);
-                    mat.set_uniform("light_border_1", 0.4f32);
-                    mat.set_uniform("light_border_2", 0.6f32);
+                    mat.set_uniform("cloud_curve", 1.3f32);
+                    mat.set_uniform("light_border_1", 0.692f32);
+                    mat.set_uniform("light_border_2", 0.666f32);
                     let cs: [Vec4; 4] = [to_vec4(&cols[0]), to_vec4(&cols[1]), to_vec4(&cols[2]), to_vec4(&cols[3])];
                     mat.set_uniform_array("colors", &cs);
-                    mat.set_uniform("size", 6.0f32);
-                    mat.set_uniform("OCTAVES", 2i32);
+                    mat.set_uniform("size", 9.0f32);
+                    mat.set_uniform("OCTAVES", 5i32);
                     mat.set_uniform("seed", ((cfg.seed % 1000) as f32) / 100.0);
                     mat.set_uniform("time", t);
                     draw_rectangle(r.x, r.y, r.w, r.h, WHITE);
@@ -689,13 +691,13 @@ impl PlanetRenderer {
                     mat.set_uniform("light_origin", light);
                     mat.set_uniform("time_speed", 0.09f32);
                     mat.set_uniform("stretch", 1.0f32);
-                    mat.set_uniform("cloud_curve", 1.0f32);
-                    mat.set_uniform("light_border_1", 0.4f32);
-                    mat.set_uniform("light_border_2", 0.6f32);
+                    mat.set_uniform("cloud_curve", 1.3f32);
+                    mat.set_uniform("light_border_1", 0.439f32);
+                    mat.set_uniform("light_border_2", 0.746f32);
                     let cs: [Vec4; 4] = [to_vec4(&cols[4]), to_vec4(&cols[5]), to_vec4(&cols[6]), to_vec4(&cols[7])];
                     mat.set_uniform_array("colors", &cs);
-                    mat.set_uniform("size", 6.0f32);
-                    mat.set_uniform("OCTAVES", 2i32);
+                    mat.set_uniform("size", 9.0f32);
+                    mat.set_uniform("OCTAVES", 5i32);
                     mat.set_uniform("seed", ((cfg.seed % 1000) as f32) / 100.0);
                     mat.set_uniform("time", t);
                     draw_rectangle(r.x, r.y, r.w, r.h, WHITE);
