@@ -3,6 +3,7 @@ use macroquad::prelude::*;
 use macroquad::window::miniquad::*;
 use pixelplanet_core::{ImageData, PixelPlanet, PlanetType, Rgba};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub use pixelplanet_core;
 
@@ -26,6 +27,9 @@ const FRAG_RING: &str = include_str!("../shaders/Ring.frag.glsl");
 const FRAG_STAR_BLOBS: &str = include_str!("../shaders/StarBlobs.frag.glsl");
 const FRAG_STAR: &str = include_str!("../shaders/Star.frag.glsl");
 const FRAG_STAR_FLARES: &str = include_str!("../shaders/StarFlares.frag.glsl");
+
+// Verification flag so we can prove at runtime we took the GPU path
+static GPU_SHADER_PATH_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Default)]
 pub struct PlanetRenderer {
@@ -464,11 +468,31 @@ impl PlanetRenderer {
     /// without baking it into the planet's internal config.rotation.
     pub fn draw_preview_ex(&mut self, planet: &PixelPlanet, rect: Rect, extra_rotation: f32) {
         // GPU path: fast real-time, pixelates inside shader to match CPU render()
+        if !GPU_SHADER_PATH_ACTIVE.load(Ordering::Relaxed) {
+            println!(">>> VERIFY: draw_preview_ex -> draw_planet_layers (GPU SHADERS via macroquad Materials).");
+            println!(">>> This is the LIVE PREVIEW path. Exports still use CPU render() intentionally.");
+            println!(">>> Look for the green 'GPU SHADER ACTIVE' text in the top-left of the planet area.");
+            GPU_SHADER_PATH_ACTIVE.store(true, Ordering::Relaxed);
+        }
+
         let sz = rect.w.min(rect.h);
         let x = rect.x + (rect.w - sz) * 0.5;
         let y = rect.y + (rect.h - sz) * 0.5;
         let draw_r = Rect::new(x, y, sz, sz);
         self.draw_planet_layers(planet, draw_r, extra_rotation);
+
+        // Visual confirmation label overlaid on the planet rect (top-left)
+        // This text ONLY appears when we took the GPU Materials path.
+        draw_text_ex(
+            "GPU SHADER ACTIVE",
+            x + 4.0,
+            y + 14.0,
+            TextParams {
+                font_size: 14,
+                color: Color::new(0.0, 1.0, 0.3, 0.95),
+                ..Default::default()
+            },
+        );
     }
 
     /// Draw the planet using GPU shaders (stacked layers with alpha, back to front).

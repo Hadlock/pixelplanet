@@ -89,6 +89,9 @@ impl Editor {
         }
         y += 44.0;
 
+        draw_text("PREVIEW: GPU SHADERS (green label on planet)", x, y + 16.0, 16.0, LIME);
+        y += 28.0;
+
         draw_text("SEED:", x, y + 20.0, 22.0, WHITE);
         if button(x + w - 96.0, y, 96.0, 28.0, "RAND") {
             planet.randomize_seed();
